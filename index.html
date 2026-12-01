@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sector primario de Castilla y León</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f5ef;
+    color: #26352b;
+}
+
+header {
+    background: #315b43;
+    color: white;
+    text-align: center;
+    padding: 28px 15px;
+}
+
+header h1 {
+    margin: 0 0 10px;
+}
+
+header p {
+    margin: 0;
+}
+
+main {
+    max-width: 1250px;
+    margin: 25px auto;
+    padding: 0 18px;
+}
+
+.intro {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 20px;
+}
+
+.panel {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #00000012;
+}
+
+#map {
+    height: 570px;
+    width: 100%;
+    border-radius: 9px;
+}
+
+.panel h2 {
+    color: #315b43;
+    margin-top: 0;
+}
+
+.panel h3 {
+    color: #527b51;
+    margin-bottom: 5px;
+}
+
+.panel p, .panel li {
+    line-height: 1.55;
+}
+
+.panel ul {
+    padding-left: 22px;
+}
+
+.provincia-img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    background: #e8eee5;
+}
+
+.etiqueta-ganaderia {
+    display: inline-block;
+    background: #e8f1eb;
+    color: #315b43;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    background: #315b43;
+    color: white;
+    padding: 12px 17px;
+    cursor: pointer;
+    font-size: 15px;
+    margin: 5px 5px 5px 0;
+}
+
+button:hover {
+    background: #477a59;
+}
+
+.secondary {
+    background: #b17a35;
+}
+
+.secondary:hover {
+    background: #966329;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #657269;
+}
+
+@media (max-width: 800px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    #map {
+        height: 430px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>El sector primario en Castilla y León</h1>
+    <p>Descubre las actividades de sus nueve provincias</p>
+</header>
+
+<main>
+
+<section class="intro">
+    <h2>Mapa interactivo</h2>
+    <p>
+        Pulsa sobre una provincia para conocer sus principales
+        cultivos y tipos de ganado. También puedes consultar
+        otras actividades del sector primario.
+    </p>
+</section>
+
+<div class="layout">
+
+    <section class="panel">
+        <h2>Castilla y León</h2>
+        <div id="map"></div>
+        <p><small>Selecciona una provincia del mapa.</small></p>
+    </section>
+
+    <section class="panel">
+        <div id="informacion">
+            <h2>Explora el mapa</h2>
+            <p>
+                Selecciona una de las nueve provincias para ver
+                la información sobre agricultura y ganadería.
+            </p>
+
+            <button onclick="mostrarOtrasActividades()"
+                class="secondary">
+                Otras actividades
+            </button>
+        </div>
+    </section>
+
+</div>
+</main>
+
+<footer>
+    Trabajo sobre el sector primario de Castilla y León
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// Crear el mapa
+const map = L.map('map', {
+    scrollWheelZoom: true
+}).setView([41.7, -4.8], 7);
+
+document.getElementById('map').style.background = '#e8eee5';
+
+
+// INFORMACIÓN DE LAS PROVINCIAS
+
+const provincias = {
+
+    "Ávila": {
+        imagen: "https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=800&q=80",
+        alt: "Ganado vacuno pastando en Ávila",
+        agricultura: `
+            <ul>
+                <li>Patata.</li>
+                <li>Garbanzos.</li>
+            </ul>
+        `,
+        ganaderia: `
+            <span class="etiqueta-ganaderia">Ganadería extensiva</span>
+            <p>Destacan el ganado vacuno (como la raza Avileña-Negra Ibérica en pastos de montaña) y el caprino.</p>
+        `
+    },
+
+    "Burgos": {
+        imagen: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80",
+        alt: "Campos de cereales en Burgos",
+        agricultura: `
+            <ul>
+                <li>Cereales y girasol.</li>
+                <li>Patata.</li>
+            </ul>
+        `,
+        ganaderia: `
+            <span class="etiqueta-ganaderia">Ganadería intensiva y extensiva</span>
+            <p>Destaca el ganado porcino (en granjas de cría intensiva) junto con el ovino y vacuno en régimen extensivo.</p>
+        `
+    },
+
+    "León": {
+        imagen: "https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=800&q=80",
+        alt: "Vacas lecheras en León",
+        agricultura: `
+            <ul>
+                <li>Maíz y alubias.</li>
+                <li>Viñedos de la zona del Bierzo.</li>
+            </ul>
+        `,
+        ganaderia: `
+            <span class="etiqueta-ganaderia">Ganadería intensiva y extensiva</span>
+            <p>Destacan el vacuno lechero (principalmente en explotaciones intensivas) y el ovino en pastoreo extensivo.</p>
+        `
+    },
+
+    "Palencia": {
+        imagen: "https://images.unsplash.com/photo-1484557985045-edf25e08da73?auto=format&fit=crop&w=800&q=80",
+        alt: "Rebaño de ovejas en Palencia",
+        agricultura: `
+            <ul>
+                <li>Cereales y girasol.</li>
+                <li>Lentejas.</li>
+            </ul>
+        `,
+        ganaderia: `
+            <span class="etiqueta-ganaderia">Ganadería extensiva</span>
+            <p>Destacan el ganado ovino y vacuno aprovechando pastos y rastrojos de Tierra de Campos y la montaña.</p>
+        `
+    },
+
+    "Salamanca": {
+        imagen: "https://images.unsplash.com/photo-1545468800-85cc9bc6ecf7?auto=format&fit=crop&w=800&q=80",
+        alt: "Dehesa con ganado en Salamanca",
+        agricultura: `
+            <ul>
+                <li>Patata.</li>
+                <li>Lentejas.</li>
+            </ul>
+        `,
+        ganaderia: `
+            <span class="etiqueta-ganaderia">Ganadería extensiva</span>
+            <p>Destacan el vacuno de carne, el ganado de lidia y el porcino ibérico criados en libertad en la dehesa.</p>
+        `
+    },
+
+    "Segovia": {
+        imagen: "https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=800&q=80",
+        alt: "Ganadería en Segovia",
+        agricultura: `
+            <ul>
+                <li>Verduras y hortalizas.</li>
+            </ul>
+        `,
+        ganaderia: `
+            <span class="etiqueta-ganaderia">Ganadería intensiva</span>
+            <p>Destaca la cría de ganado porcino en granjas especializadas.</p>
+        `
+    },
+
+    "Soria": {
+        imagen: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80",
+        alt: "Campos agrícolas en Soria",
+        agricultura: `
+            <ul>
+                <li>Cereales y girasol.</li>
+            </ul>
+        `,
+        ganaderia: `
+            <span class="etiqueta-ganaderia">Ganadería intensiva y extensiva</span>
+            <p>Destacan el ganado porcino (intensivo) y el ovino (extensivo).</p>
+        `
+    },
+
+    "Valladolid": {
+        imagen: "https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=800&q=80",
+        alt: "Viñedos en Valladolid",
+        agricultura: `
+            <ul>
+                <li>Cereales y girasol.</li>
+                <li>Verduras y hortalizas.</li>
+                <li>Zona de viñedos de Rueda y Ribera del Duero.</li>
+            </ul>
+        `,
+        ganaderia: `
+            <span class="etiqueta-ganaderia">Ganadería intensiva y extensiva</span>
+            <p>Destacan el ganado ovino (extensivo) y el porcino y avícola (intensivo).</p>
+        `
+    },
+
+    "Zamora": {
+        imagen: "https://images.unsplash.com/photo-1484557985045-edf25e08da73?auto=format&fit=crop&w=800&q=80",
+        alt: "Ganado ovino en Zamora",
+        agricultura: `
+            <ul>
+                <li>Garbanzos.</li>
+                <li>Zona de viñedos de Toro.</li>
+            </ul>
+        `,
+        ganaderia: `
+            <span class="etiqueta-ganaderia">Ganadería extensiva y semiextensiva</span>
+            <p>Destacan el ovino lechero (clave para el queso zamorano) y el vacuno autóctono como la raza Sayaguesa.</p>
+        `
+    }
+
+};
+
+
+// Mostrar información de una provincia
+function mostrarProvincia(nombre) {
+
+    const datos = provincias[nombre];
+
+    if (!datos) return;
+
+    document.getElementById("informacion").innerHTML = `
+
+        <h2>${nombre}</h2>
+
+        <img class="provincia-img" src="${datos.imagen}" alt="${datos.alt}">
+
+        <h3>Agricultura</h3>
+        ${datos.agricultura}
+
+        <h3>Ganadería</h3>
+        ${datos.ganaderia}
+
+        <hr>
+
+        <h3>Otros cultivos y datos generales</h3>
+        <p>
+            En Castilla y León destacan los cultivos de trigo,
+            cebada y girasol en secano, y maíz, remolacha,
+            patata y lúpulo en regadío.
+        </p>
+
+        <button class="secondary"
+            onclick="mostrarOtrasActividades()">
+            Otras actividades
+        </button>
+
+        <button onclick="volverInicio()">
+            Volver
+        </button>
+    `;
+}
+
+
+// OTRAS ACTIVIDADES DEL SECTOR PRIMARIO
+
+function mostrarOtrasActividades() {
+
+    document.getElementById("informacion").innerHTML = `
+
+        <h2>Otras actividades del sector primario</h2>
+
+        <h3>Apicultura y producción de miel</h3>
+        <p>
+            Consiste en criar abejas para conseguir miel,
+            cera y otros productos. Destacan las mieles
+            de brezo, tomillo y lavanda.
+            Las abejas también ayudan a polinizar las plantas.
+        </p>
+
+        <h3>Explotación forestal</h3>
+        <p>
+            Consiste en aprovechar los recursos de los bosques.
+            Se obtiene madera, leña, resina, piñones y setas.
+            Destaca el aprovechamiento de los pinares.
+        </p>
+
+        <h3>Pesca y acuicultura</h3>
+        <p>
+            La pesca se realiza sobre todo en ríos y embalses.
+            Destaca la pesca de truchas. También se crían
+            peces en piscifactorías, principalmente truchas.
+        </p>
+
+        <h3>Minería</h3>
+        <p>
+            Se extraen minerales y rocas que se utilizan
+            en la construcción y en la industria.
+        </p>
+
+        <button onclick="volverInicio()">Volver al mapa</button>
+    `;
+}
+
+
+// Volver a la pantalla inicial
+function volverInicio() {
+
+    document.getElementById("informacion").innerHTML = `
+        <h2>Explora el mapa</h2>
+        <p>
+            Selecciona una de las nueve provincias para ver
+            la información sobre agricultura y ganadería.
+        </p>
+        <button class="secondary"
+            onclick="mostrarOtrasActividades()">
+            Otras actividades
+        </button>
+    `;
+}
+
+
+// Cargar el mapa real de las provincias
+const geojsonURL =
+"https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/spain-provinces.geojson";
+
+fetch(geojsonURL)
+    .then(response => {
+        if (!response.ok) throw new Error("No se pudo cargar el mapa");
+        return response.json();
+    })
+    .then(data => {
+
+        const cyL = data.features.filter(feature =>
+            feature.properties.cod_ccaa === "07"
+        );
+
+        const capa = L.geoJSON(cyL, {
+
+            style: {
+                color: "#315b43",
+                weight: 2,
+                fillColor: "#a9c99d",
+                fillOpacity: 0.75
+            },
+
+            onEachFeature: function(feature, layer) {
+
+                const nombre = feature.properties.name;
+
+                layer.bindTooltip(nombre, { permanent: true, direction: "center", className: "province-label" });
+
+                layer.on("click", function() {
+
+                    mostrarProvincia(nombre);
+
+                    capa.setStyle({
+                        fillColor: "#a9c99d",
+                        fillOpacity: 0.75
+                    });
+
+                    layer.setStyle({
+                        fillColor: "#e2b96e",
+                        fillOpacity: 0.95
+                    });
+                });
+            }
+
+        }).addTo(map);
+
+        map.fitBounds(capa.getBounds());
+
+    })
+    .catch(error => {
+        document.getElementById("informacion").innerHTML = `
+            <h2>Error al cargar el mapa</h2>
+            <p>
+                Comprueba tu conexión a Internet y vuelve a abrir
+                la página.
+            </p>
+        `;
+        console.error(error);
+    });
+
+</script>
+
+</body>
+</html>
